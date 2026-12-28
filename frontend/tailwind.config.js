@@ -7,9 +7,9 @@ export default {
     extend: {
       fontFamily: { sans: ['"Bricolage Grotesque Variable"', "system-ui", "sans-serif"] },
       colors: {
-        // "leaf" es el color principal (antes verde) y "orange" el acento.
-        leaf: { DEFAULT: "#7a1c0c", soft: "#fdeee8", line: "#f2d6cb", muted: "#82584b" },
-        orange: { DEFAULT: "#ff5a26", dark: "#b8320a", soft: "#ffe1d6" },
+        // "leaf" es el color principal (café; el nombre viene de la primera paleta) y "orange" el acento.
+        leaf: { DEFAULT: "#3e2519", soft: "#f1eeea", line: "#ddd5cd", muted: "#735d50" },
+        orange: { DEFAULT: "#f28c38", dark: "#a34a08", soft: "#fdebdb" },
       },
     },
   },

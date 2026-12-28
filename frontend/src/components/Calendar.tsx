@@ -96,7 +96,7 @@ export function Calendar({ data, offline, onSelect }: Props) {
                 <span
                   className={cn(
                     "mt-1 min-w-5 rounded-full px-1.5 text-xs font-semibold tabular-nums",
-                    count > 0 ? "bg-orange text-[#2b0a00]" : "invisible",
+                    count > 0 ? "bg-orange text-leaf" : "invisible",
                   )}
                 >
                   {count}
@@ -164,7 +164,7 @@ export function Calendar({ data, offline, onSelect }: Props) {
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0 }}
                             transition={{ type: "spring", bounce: 0.35, duration: 0.6 }}
-                            className="absolute inset-y-1 flex items-center justify-between gap-1 overflow-hidden rounded-lg bg-orange px-2 text-sm font-semibold text-[#2b0a00]"
+                            className="absolute inset-y-1 flex items-center justify-between gap-1 overflow-hidden rounded-lg bg-orange px-2 text-sm font-semibold text-leaf"
                             style={{
                               left: `${((start - opens) / span) * 100}%`,
                               width: `calc(${((end - start) / span) * 100}% - 2px)`,
