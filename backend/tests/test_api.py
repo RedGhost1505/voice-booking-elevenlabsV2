@@ -8,17 +8,24 @@ def test_tools_need_the_secret(tool):
     assert tool("create-reservation", secret="").status_code == 401
 
 
-def test_calendar_shows_reservation_without_personal_data(client, book):
+def test_calendar_only_exposes_the_first_name(client, book):
     created = book(1, notes="Alergia a la nuez")
     response = client.get("/api/calendar?date=2027-01-08")
     data = response.get_json()
     assert data["reservations"] == [
-        {"id": 1, "table_id": 1, "party_size": 2, "start": "14:00", "end": "15:30"}
+        {
+            "id": 1,
+            "table_id": 1,
+            "name": "Ana",
+            "party_size": 2,
+            "start": "14:00",
+            "end": "15:30",
+        }
     ]
     assert [d["count"] for d in data["week"]] == [0, 0, 0, 0, 1, 0, 0]
     assert len(data["tables"]) == 10
     text = response.get_data(as_text=True)
-    for private in ("Ana", "222", "Alergia", created["code"]):
+    for private in ("López", "222", "Alergia", created["code"]):
         assert private not in text
 
 

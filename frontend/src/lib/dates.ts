@@ -1,3 +1,5 @@
+import type { Language } from "./i18n"
+
 // Las fechas viajan como "AAAA-MM-DD". Se operan en UTC para que la zona
 // horaria de quien visita la página no las mueva de día.
 const parse = (iso: string) => new Date(`${iso}T00:00:00Z`)
@@ -11,8 +13,8 @@ export function addDays(iso: string, days: number) {
   return date.toISOString().slice(0, 10)
 }
 
-export function format(iso: string, options: Intl.DateTimeFormatOptions) {
-  return new Intl.DateTimeFormat("es-MX", { ...options, timeZone: "UTC" }).format(parse(iso))
+export function format(iso: string, language: Language, options: Intl.DateTimeFormatOptions) {
+  return new Intl.DateTimeFormat(language === "es" ? "es-MX" : "en-US", { ...options, timeZone: "UTC" }).format(parse(iso))
 }
 
 export function toMinutes(time: string) {

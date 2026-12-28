@@ -1,6 +1,6 @@
-# Casa Naranjo: voice booking agent
+# RedGhost Coffee Shop: voice booking agent
 
-Book a restaurant table by talking to an AI agent, in Spanish or English, and watch the reservation appear on a live calendar. Built with ElevenLabs, Flask, PostgreSQL and React. The restaurant is fictional.
+Book a café table by talking to an AI agent, in Spanish or English, and watch the reservation appear on a live calendar. Built with ElevenLabs, Flask, PostgreSQL and React. The café is fictional.
 
 ## How it works
 1. The visitor enters a name and phone number and starts talking in the browser.
@@ -13,7 +13,7 @@ Book a restaurant table by talking to an AI agent, in Spanish or English, and wa
 ## Engineering notes
 - **No double bookings:** a PostgreSQL exclusion constraint rejects overlapping reservations for the same table. A test sends 30 requests, 10 at a time, for the last two tables and only two succeed.
 - **Safe retries:** repeating the same booking returns the existing one.
-- **Private by design:** the public calendar never exposes names, phone numbers, notes or codes.
+- **Private by design:** the public calendar shows only a first name and party size, never full names, phone numbers, notes or codes.
 - **Protected credentials:** the browser only receives a short-lived signed URL, agent tools require a shared secret, and voice sessions are rate limited.
 
 ## Run it

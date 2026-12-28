@@ -1,39 +1,50 @@
 import {
   useConversationClientTool,
   useConversationControls,
-  useConversationMode,
   useConversationStatus,
 } from "@elevenlabs/react"
 import { Mic, PhoneOff } from "lucide-react"
-import { motion, useReducedMotion } from "motion/react"
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectItem } from "@/components/ui/select"
-import { startAgentSession } from "@/lib/api"
+import { VoiceBall } from "@/components/VoiceBall"
+import { ApiError, startAgentSession } from "@/lib/api"
 import { countries } from "@/lib/countries"
 import { isIsoDate } from "@/lib/dates"
+import { useTexts } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
+
+const MAX_PHONE_DIGITS = 10
+// México y Estados Unidos usan 10 dígitos exactos; otros países, desde 8.
+const minPhoneDigits = (code: string) => (code === "+52" || code === "+1" ? 10 : 8)
+
+type ErrorKey = "phone" | "microphone" | "dropped" | "limit" | "notConfigured" | "failed"
+
+function startError(reason: unknown): ErrorKey {
+  const status = reason instanceof ApiError ? reason.status : 0
+  return status === 429 ? "limit" : status === 503 ? "notConfigured" : "failed"
+}
 
 type Line = { id: number; from: "agent" | "user"; text: string }
 
 export function VoicePanel({ onShowDate }: { onShowDate: (date: string) => void }) {
   const { startSession, endSession } = useConversationControls()
   const { status } = useConversationStatus()
-  const { isSpeaking } = useConversationMode()
-  const reduceMotion = useReducedMotion()
+  const { language, t } = useTexts()
 
   const [name, setName] = useState("")
   const [countryCode, setCountryCode] = useState("+52")
   const [phone, setPhone] = useState("")
-  const [language, setLanguage] = useState("es")
   const [preparing, setPreparing] = useState(false)
-  const [error, setError] = useState("")
+  const [error, setError] = useState<ErrorKey | null>(null)
   const [lines, setLines] = useState<Line[]>([])
   const transcript = useRef<HTMLOListElement>(null)
 
+  const regionNames = new Intl.DisplayNames(language, { type: "region" })
   const connected = status === "connected"
-  const connecting = preparing || status === "connecting"
+  // Al enviar el formulario se pasa a la pantalla de voz; si algo falla o se cuelga, vuelve.
+  const talking = preparing || connected || status === "connecting"
 
   // El agente mueve el calendario al día del que se está hablando.
   useConversationClientTool("show_date", ({ date }) => {
@@ -48,10 +59,9 @@ export function VoicePanel({ onShowDate }: { onShowDate: (date: string) => void 
 
   async function start(event: FormEvent) {
     event.preventDefault()
-    setError("")
-    const digits = phone.replace(/\D/g, "")
-    if (digits.length < 7) {
-      setError("Escribe tu teléfono completo.")
+    setError(null)
+    if (phone.length < minPhoneDigits(countryCode)) {
+      setError("phone")
       return
     }
     setPreparing(true)
@@ -60,7 +70,7 @@ export function VoicePanel({ onShowDate }: { onShowDate: (date: string) => void 
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       stream.getTracks().forEach((track) => track.stop())
     } catch {
-      setError("Necesitamos tu micrófono. Actívalo en los permisos del navegador.")
+      setError("microphone")
       setPreparing(false)
       return
     }
@@ -70,9 +80,10 @@ export function VoicePanel({ onShowDate }: { onShowDate: (date: string) => void 
       startSession({
         signedUrl: session.signed_url,
         connectionType: "websocket",
+        overrides: { agent: { language } },
         dynamicVariables: {
           customer_name: name.trim(),
-          customer_phone: `${countryCode}${digits}`,
+          customer_phone: `${countryCode}${phone}`,
           preferred_language: language === "en" ? "English" : "español",
           current_datetime: session.now,
         },
@@ -81,10 +92,10 @@ export function VoicePanel({ onShowDate }: { onShowDate: (date: string) => void 
             ...previous,
             { id: previous.length, from: role, text: message },
           ]),
-        onError: () => setError("Se cortó la llamada. Intenta de nuevo."),
+        onError: () => setError("dropped"),
       })
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "No se pudo iniciar la llamada.")
+      setError(startError(reason))
     } finally {
       setPreparing(false)
     }
@@ -96,37 +107,23 @@ export function VoicePanel({ onShowDate }: { onShowDate: (date: string) => void 
       className="flex flex-col rounded-3xl bg-white p-6 lg:min-h-0 lg:overflow-y-auto"
     >
       <h2 id="voice-title" className="text-2xl font-bold tracking-tight">
-        Reserva hablando
+        {talking ? t.talk : t.welcome}
       </h2>
-      <p className="mt-1 text-leaf-muted">
-        Dile al agente qué día vienen, a qué hora y cuántos son.
-      </p>
 
-      {connected ? (
-        <div className="mt-6 flex items-center gap-4">
-          <div className="relative grid size-16 shrink-0 place-items-center">
-            <motion.span
-              aria-hidden
-              className="absolute inset-0 rounded-full bg-orange/30"
-              animate={reduceMotion || !isSpeaking ? { scale: 1 } : { scale: [1, 1.3, 1] }}
-              transition={{ duration: 1, repeat: isSpeaking ? Infinity : 0 }}
-            />
-            <span className="relative grid size-12 place-items-center rounded-full bg-orange">
-              <Mic className="size-6" aria-hidden />
-            </span>
-          </div>
-          <p className="flex-1 font-semibold" role="status">
-            {isSpeaking ? "El agente está hablando" : "Te escucho"}
-          </p>
-          <Button variant="danger" onClick={() => endSession()}>
-            <PhoneOff aria-hidden /> Colgar
-          </Button>
+      {talking ? (
+        <div className="mt-6 flex flex-col items-center gap-4">
+          <VoiceBall connected={connected} />
+          {connected && (
+            <Button variant="danger" onClick={() => endSession()}>
+              <PhoneOff aria-hidden /> {t.hangUp}
+            </Button>
+          )}
         </div>
       ) : (
         <form className="mt-6 space-y-4" onSubmit={start}>
           <div>
             <label htmlFor="name" className="mb-1.5 block font-medium">
-              Nombre
+              {t.name}
             </label>
             <Input
               id="name"
@@ -136,24 +133,22 @@ export function VoicePanel({ onShowDate }: { onShowDate: (date: string) => void 
               minLength={2}
               maxLength={80}
               required
-              disabled={connecting}
             />
           </div>
           <div>
             <label htmlFor="phone" className="mb-1.5 block font-medium">
-              Teléfono
+              {t.phone}
             </label>
             <div className="flex gap-2">
               <Select
                 id="country"
-                label="Código de país"
+                label={t.countryCode}
                 value={countryCode}
                 onChange={setCountryCode}
-                disabled={connecting}
                 className="w-32 shrink-0"
               >
-                {countries.map(({ code, Flag, name: country }) => (
-                  <SelectItem key={code} value={code} detail={country}>
+                {countries.map(({ code, Flag, region }) => (
+                  <SelectItem key={code} value={code} detail={regionNames.of(region)}>
                     <span className="flex items-center gap-2">
                       <Flag className="h-3 w-4" aria-hidden /> {code}
                     </span>
@@ -164,39 +159,31 @@ export function VoicePanel({ onShowDate }: { onShowDate: (date: string) => void 
                 id="phone"
                 type="tel"
                 value={phone}
-                onChange={(event) => setPhone(event.target.value)}
+                onChange={(event) =>
+                  setPhone(event.target.value.replace(/\D/g, "").slice(0, MAX_PHONE_DIGITS))
+                }
                 autoComplete="tel-national"
-                maxLength={20}
+                inputMode="numeric"
                 required
-                disabled={connecting}
               />
             </div>
           </div>
-          <div>
-            <label htmlFor="language" className="mb-1.5 block font-medium">
-              Idioma
-            </label>
-            <Select id="language" value={language} onChange={setLanguage} disabled={connecting}>
-              <SelectItem value="es">Español</SelectItem>
-              <SelectItem value="en">English</SelectItem>
-            </Select>
-          </div>
-          <Button type="submit" className="w-full" disabled={connecting}>
-            <Mic aria-hidden /> {connecting ? "Conectando…" : "Hablar con el agente"}
+          <Button type="submit" className="w-full">
+            <Mic aria-hidden /> {t.start}
           </Button>
         </form>
       )}
 
       {error && (
         <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-red-800">
-          {error}
+          {error === "phone" ? t.errors.phone(minPhoneDigits(countryCode)) : t.errors[error]}
         </p>
       )}
 
       {lines.length > 0 && (
         <ol
           ref={transcript}
-          aria-label="Transcripción"
+          aria-label={t.transcript}
           className="mt-6 max-h-80 space-y-3 overflow-y-auto lg:max-h-none lg:min-h-40 lg:flex-1"
         >
           {lines.map((line) => (
@@ -207,7 +194,7 @@ export function VoicePanel({ onShowDate }: { onShowDate: (date: string) => void 
                 line.from === "user" ? "ml-auto bg-leaf text-white" : "bg-leaf-soft",
               )}
             >
-              <span className="sr-only">{line.from === "user" ? "Tú: " : "Agente: "}</span>
+              <span className="sr-only">{line.from === "user" ? t.you : t.assistant}</span>
               {line.text}
             </li>
           ))}
@@ -215,8 +202,7 @@ export function VoicePanel({ onShowDate }: { onShowDate: (date: string) => void 
       )}
 
       <p className="mt-6 text-sm text-leaf-muted lg:mt-auto lg:pt-6">
-        Es una demo de un restaurante ficticio. Usa datos inventados: se guardan con la reserva,
-        pero el calendario nunca los muestra.
+        {t.notice}
       </p>
     </section>
   )

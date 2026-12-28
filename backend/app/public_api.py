@@ -1,5 +1,5 @@
-"""Endpoints que usa la página. El calendario es público, así que nunca
-incluye nombres, teléfonos, notas ni códigos."""
+"""Endpoints que usa la página. El calendario es público: muestra el
+primer nombre, pero nunca el nombre completo, teléfonos, notas ni códigos."""
 
 from datetime import date, timedelta
 
@@ -10,6 +10,10 @@ from . import rules, service
 from .extensions import limiter
 
 bp = Blueprint("public_api", __name__, url_prefix="/api")
+
+
+def first_name(full_name: str) -> str:
+    return next(iter(full_name.split()), "")
 
 
 @bp.get("/health")
@@ -38,6 +42,7 @@ def calendar():
                     {
                         "id": r.id,
                         "table_id": r.table_id,
+                        "name": first_name(r.customer_name),
                         "party_size": r.party_size,
                         "start": f"{r.starts_at.astimezone(rules.TZ):%H:%M}",
                         "end": f"{r.ends_at.astimezone(rules.TZ):%H:%M}",
