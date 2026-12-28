@@ -1,0 +1,19 @@
+{
+  "type": "webhook",
+  "name": "check_availability",
+  "description": "Revisa si hay mesa para una fecha, hora y número de personas. Úsala siempre antes de ofrecer o confirmar un horario. Si no hay lugar, devuelve horarios alternativos.",
+  "response_timeout_secs": 20,
+  "api_schema": {
+    "url": "https://TU-APP.onrender.com/api/agent/tools/check-availability",
+    "method": "POST",
+    "request_body_schema": {
+      "type": "object",
+      "required": ["date", "time", "party_size"],
+      "properties": {
+        "date": { "type": "string", "description": "Fecha en formato AAAA-MM-DD, por ejemplo 2027-01-08" },
+        "time": { "type": "string", "description": "Hora de 24 horas en formato HH:MM, por ejemplo 14:00" },
+        "party_size": { "type": "integer", "description": "Número de personas" }
+      }
+    }
+  }
+}

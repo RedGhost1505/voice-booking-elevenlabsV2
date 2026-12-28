@@ -1,0 +1,12 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply m-0 min-h-screen bg-leaf-soft font-sans text-leaf antialiased;
+  }
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-orange-dark;
+  }
+}

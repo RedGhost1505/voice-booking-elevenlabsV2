@@ -1,0 +1,22 @@
+{
+  "type": "webhook",
+  "name": "create_reservation",
+  "description": "Crea la reserva. Úsala solo después de que check_availability respondió ok=true y el cliente confirmó día, hora y número de personas.",
+  "response_timeout_secs": 20,
+  "api_schema": {
+    "url": "https://TU-APP.onrender.com/api/agent/tools/create-reservation",
+    "method": "POST",
+    "request_body_schema": {
+      "type": "object",
+      "required": ["date", "time", "party_size", "customer_name", "phone"],
+      "properties": {
+        "date": { "type": "string", "description": "Fecha en formato AAAA-MM-DD" },
+        "time": { "type": "string", "description": "Hora de 24 horas en formato HH:MM" },
+        "party_size": { "type": "integer", "description": "Número de personas" },
+        "customer_name": { "type": "string", "dynamic_variable": "customer_name" },
+        "phone": { "type": "string", "dynamic_variable": "customer_phone" },
+        "notes": { "type": "string", "description": "Alergias, cumpleaños u otra petición. Omítelo si no mencionó nada" }
+      }
+    }
+  }
+}

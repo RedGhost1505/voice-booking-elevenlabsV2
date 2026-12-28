@@ -1,0 +1,13 @@
+{
+  "type": "client",
+  "name": "show_date",
+  "description": "Mueve el calendario de la pantalla a una fecha. Úsala en cuanto el cliente diga qué día quiere.",
+  "expects_response": true,
+  "parameters": {
+    "type": "object",
+    "required": ["date"],
+    "properties": {
+      "date": { "type": "string", "description": "Fecha en formato AAAA-MM-DD" }
+    }
+  }
+}
