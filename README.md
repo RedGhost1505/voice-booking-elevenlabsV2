@@ -2,8 +2,16 @@
 
 Book a café table by talking to an AI agent, in Spanish or English, and watch the reservation appear on a live calendar. Built with ElevenLabs, Flask, PostgreSQL and React. The café is fictional.
 
+**[Try the live demo](https://restaurant-voice-agent-t9tt.onrender.com)**. It runs on a free plan, so the first load can take about a minute. Use a made-up name and phone number.
+
+![Booking form next to the live calendar, with a reservation's details on hover](docs/images/home.png)
+
+![A call in progress: the ball moves with the assistant's voice](docs/images/call.png)
+
+*Screenshots use sample reservations.*
+
 ## How it works
-1. The visitor enters a name and phone number and starts talking in the browser.
+1. The visitor picks English or Spanish, enters a name and phone number, and starts talking in the browser.
 2. The ElevenLabs agent calls the Flask API to check availability and create the booking.
 3. Flask applies the rules and PostgreSQL stores the reservation.
 4. Every open calendar shows it within a few seconds.
